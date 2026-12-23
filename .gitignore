@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+local/
+*.duckdb
+*.duckdb.*
+*.wal
+*.tmp/
+*.log
+.env
+.env.*
+.aws/
+*.pem

@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+type: dataset
+title: "DuckDB scaling benchmarks on Amazon EC2"
+message: "Please cite this dataset and identify the Git commit used for your analysis."
+authors:
+  - family-names: Linacre
+    given-names: Robin
+url: "https://github.com/RobinL/duckdb-ec2-scaling-benchmarks"
+version: "1.0.0"
+abstract: "Individual measurements, execution plans and resource observations for DuckDB workloads on Amazon EC2 in December 2026."
+keywords:
+  - DuckDB
+  - Amazon EC2
+  - query performance
+  - parallelism
+  - NUMA
+license: CC-BY-4.0

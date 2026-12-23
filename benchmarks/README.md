@@ -1,0 +1,34 @@
+# Run the single-query experiments locally
+
+Use a fresh output directory for each run. From the repository root, install the dependency in a Python 3.12 environment, build a small database and run two passes.
+
+```sh
+python -m pip install -r requirements.txt
+python generators/synthetic.py --rows 10000 --threads 2 --output local/sales.duckdb --audit
+python benchmarks/run.py synthetic local/sales.duckdb --threads 1 2 --output local/sales-results --profiles
+```
+
+To run a subset, add `--queries sum group_customer join_store`. Pass `--pin-threads on` and `--memory-limit 8GB` to set those options on a suitable host. The defaults use DuckDB’s own pinning and memory policy. Use a database generated with pairs for the `jaro` query.
+
+For the TPC-H workload, first [prepare the extension](../generators/README.md). The runner uses the exact SQL from the dataset. Only the input generator needs the extension installed.
+
+```sh
+python generators/tpch.py --scale 0.01 --threads 2 --output local/tpch.duckdb
+python benchmarks/run.py tpch local/tpch.duckdb --threads 1 2 --output local/tpch-results
+```
+
+## What the runner measures
+
+The runner checks the snapshot against its SHA-256 manifest, reads the selected query texts and opens the input database read-only. It shuffles query and thread combinations for each pass. Each combination gets one warm-up and two timed executions by default. Timings include fetching results. Set `--passes`, `--repeats` or `--seed` to change the design.
+
+* `timings.csv` contains individual calls. The warm-up repeats on both sample rows. CPU time measures the process across threads.
+* `settings.json` records build, settings and schedule parameters.
+* `--profiles` runs a separate diagnostic for each combination after all timings. Each JSON file under `profiles/` comes from a fresh connection. This is optional even for campaigns that lack historical profiles.
+
+The first warm-up supplies a consistency check for later results, with tolerance for floating point. A mismatch stops the run. Tied results in a different order can also trigger this check. Treat output from a failed run as incomplete.
+
+## Scope
+
+This is a portable adaptation of the measurement loop for a single DuckDB build. For a cross-version experiment, use separate Python environments and read the same completed, compatible database. The small examples are for testing the workflow. They have different input sizes, resource limits and thread settings from the EC2 runs.
+
+The original campaigns also controlled build order, checked answers against independent references where available and collected host telemetry. The local runner does not reproduce those controls, EC2 deployment, CPU affinity experiments or concurrent batches. The [methodology](../docs/methodology.md) describes the historical data.

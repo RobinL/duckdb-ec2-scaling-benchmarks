@@ -1,0 +1,32 @@
+THE TPC SOFTWARE IS AVAILABLE WITHOUT CHARGE FROM TPC.
+
+DuckDB scaling benchmarks on Amazon EC2
+Copyright (c) 2026 Robin Linacre, except for third-party material.
+
+Original data and documentation
+-------------------------------
+The original benchmark measurements, dataset compilation and documentation
+are licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+See licenses/CC-BY-4.0.txt and https://creativecommons.org/licenses/by/4.0/.
+
+Suggested credit
+Robin Linacre, DuckDB scaling benchmarks on Amazon EC2, December 2026.
+https://github.com/RobinL/duckdb-ec2-scaling-benchmarks
+If you redistribute an adaptation, identify changes and retain the licence link.
+
+Code
+----
+The original Python code, SQL examples and original SQL statements in the
+dataset are available under the MIT License. See licenses/MIT.txt.
+
+Third-party material
+--------------------
+The grants above do not cover third-party material. The TPC-H query texts
+in the Parquet file are from DuckDB's tpch extension. The Transaction
+Processing Performance Council (TPC) and its licensors retain their rights.
+TPC-H is a trademark of the Transaction Processing Performance Council.
+The TPC terms accompany the queries in licenses/TPC.txt. DuckDB's own
+copyright and permission notice is in licenses/DuckDB.txt.
+
+These are research measurements. They are not audited TPC results and
+are not comparable to official TPC Benchmark Results.
