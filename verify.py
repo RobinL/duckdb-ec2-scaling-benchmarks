@@ -1,6 +1,7 @@
 """Check the downloaded data and run every example using local files only."""
 
 import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -31,8 +32,63 @@ def main():
             FROM observations
         """).fetchone()
         require(
-            stats == (45698, 45698, 19916, 44266, 43372, 3004, 24),
+            stats == (52986, 52986, 22689, 51536, 50642, 3004, 24),
             f"Unexpected counts {stats}",
+        )
+        counts = dict(
+            db.execute("""
+            SELECT experiment, count(*) FROM observations
+            WHERE starts_with(experiment, 'arch_') OR experiment = 'smt'
+            GROUP BY experiment
+        """).fetchall()
+        )
+        require(
+            counts
+            == {
+                "arch_fleet": 1620,
+                "arch_pilot": 18,
+                "arch_placement": 675,
+                "arch_remote": 120,
+                "arch_tpch": 4730,
+                "smt": 125,
+            },
+            f"Unexpected placement counts {counts}",
+        )
+        suites = db.execute("""
+            SELECT count(*) FROM (
+                SELECT run_id, stage_id FROM observations WHERE experiment='arch_tpch'
+                GROUP BY run_id, stage_id
+                HAVING count(*)=22 AND count(DISTINCT query_id)=22
+                   AND bool_and(query_id=printf('tpch_q%02d',sample_number))
+                   AND abs(sum(wall_time_ms) -
+                       max((extra_metrics::JSON->>'suite_seconds')::DOUBLE)*1000) < 0.000001
+            )
+        """).fetchone()[0]
+        require(suites == 215, f"Found {suites} complete TPC-H suites")
+        bad_masks = db.execute("""
+            SELECT count(*) FROM observations
+            WHERE (starts_with(experiment,'arch_') OR experiment='smt') AND (
+                json_array_length(extra_parameters, '$.cpu_mask') IS DISTINCT FROM threads
+                OR (extra_parameters::JSON->>'active_cores')::INT *
+                   (extra_parameters::JSON->>'threads_per_core')::INT IS DISTINCT FROM threads
+                OR included_in_analysis IS DISTINCT FROM (experiment <> 'arch_pilot'))
+        """).fetchone()[0]
+        require(bad_masks == 0, "Invalid CPU placement or inclusion flags")
+        cases = json.loads((ROOT / "benchmarks/placement/cases.json").read_text())
+        runs = set(
+            db.execute("""
+            SELECT DISTINCT run_id, instance_type, experiment FROM observations
+            WHERE starts_with(experiment, 'arch_') OR experiment = 'smt'
+        """).fetchall()
+        )
+        require(
+            len(runs) == len(cases) == 19
+            and runs
+            == {
+                (case["run_id"], case["host"], case["experiment"])
+                for case in cases.values()
+            },
+            "Placement presets differ from the recorded runs",
         )
         dictionary = (ROOT / "docs/data_dictionary.md").read_text()
         require(len(table.columns) == 85, "Unexpected column count")

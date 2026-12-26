@@ -1,0 +1,380 @@
+{
+  "a192": {
+    "experiment": "arch_fleet",
+    "host": "r8a.48xlarge",
+    "run_id": "20261226T085531Z-df5f21bfc1",
+    "settings": {
+      "MODE": "fleet",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "STREAM_COPIES": 10,
+      "THREADS": [
+        8,
+        16,
+        32,
+        64,
+        96,
+        128,
+        192
+      ],
+      "VCPUS": 192
+    }
+  },
+  "a64": {
+    "experiment": "arch_fleet",
+    "host": "r8a.16xlarge",
+    "run_id": "20261226T085233Z-a9e50e8a3b",
+    "settings": {
+      "MODE": "fleet",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "STREAM_COPIES": 80,
+      "THREADS": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "VCPUS": 64
+    }
+  },
+  "g192": {
+    "experiment": "arch_fleet",
+    "host": "r8g.48xlarge",
+    "run_id": "20261226T093957Z-27bf287256",
+    "settings": {
+      "MODE": "fleet",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "STREAM_COPIES": 10,
+      "THREADS": [
+        8,
+        16,
+        32,
+        64,
+        96,
+        128,
+        192
+      ],
+      "VCPUS": 192
+    }
+  },
+  "g64": {
+    "experiment": "arch_fleet",
+    "host": "r8g.16xlarge",
+    "run_id": "20261226T085232Z-e9fb791ef1",
+    "settings": {
+      "MODE": "fleet",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "STREAM_COPIES": 80,
+      "THREADS": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "VCPUS": 64
+    }
+  },
+  "i128": {
+    "experiment": "arch_fleet",
+    "host": "r8id.32xlarge",
+    "run_id": "20261226T085232Z-8f7d5ac3d1",
+    "settings": {
+      "MODE": "fleet",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "STREAM_COPIES": 80,
+      "THREADS": [
+        32,
+        64
+      ],
+      "VCPUS": 128
+    }
+  },
+  "i384": {
+    "experiment": "arch_fleet",
+    "host": "r8id.96xlarge",
+    "run_id": "20261226T085533Z-90c3690a33",
+    "settings": {
+      "MODE": "fleet",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "STREAM_COPIES": 10,
+      "THREADS": [
+        8,
+        16,
+        32,
+        64,
+        96,
+        128,
+        192,
+        384
+      ],
+      "VCPUS": 384
+    }
+  },
+  "i64": {
+    "experiment": "arch_fleet",
+    "host": "r8id.16xlarge",
+    "run_id": "20261226T085232Z-f699d1db00",
+    "settings": {
+      "MODE": "fleet",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "STREAM_COPIES": 80,
+      "THREADS": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "VCPUS": 64
+    }
+  },
+  "pilot": {
+    "experiment": "arch_pilot",
+    "host": "r8g.16xlarge",
+    "run_id": "20261226T085037Z-8982ab5ebe",
+    "settings": {
+      "MODE": "pilot",
+      "PASSES": 1,
+      "SCALE": 100,
+      "SEED": 7412,
+      "STREAM_COPIES": 80,
+      "THREADS": [
+        32,
+        64
+      ],
+      "VCPUS": 64
+    }
+  },
+  "placement": {
+    "experiment": "arch_placement",
+    "host": "r8id.96xlarge",
+    "run_id": "20261226T104452Z-1664a5f05d",
+    "settings": {
+      "MODE": "placement",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "STREAM_COPIES": 10,
+      "THREADS": [
+        64
+      ],
+      "VCPUS": 384
+    }
+  },
+  "remote": {
+    "experiment": "arch_remote",
+    "host": "r8id.96xlarge",
+    "run_id": "20261226T085533Z-e2893dbef5",
+    "settings": {
+      "MODE": "remote",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "THREADS": [
+        32
+      ],
+      "VCPUS": 384
+    }
+  },
+  "smt-r128": {
+    "experiment": "smt",
+    "host": "r8id.32xlarge",
+    "run_id": "20261226T083910Z-a82c1378aa",
+    "settings": {
+      "DISTINCT_KEYS": 1000000,
+      "FULL": true,
+      "KEYS": [
+        1000,
+        100000,
+        1000000,
+        10000000,
+        100000000,
+        1000000000
+      ],
+      "PASSES": 5,
+      "REPEATS": 1,
+      "SEED": 20261218,
+      "SIZES": [
+        100000000
+      ],
+      "SMT": true,
+      "STRIDE": 15485863,
+      "STUDY": "size",
+      "THREADS": [],
+      "VCPUS": 128
+    }
+  },
+  "smt-r64": {
+    "experiment": "smt",
+    "host": "r8id.16xlarge",
+    "run_id": "20261226T083908Z-892de81976",
+    "settings": {
+      "DISTINCT_KEYS": 1000000,
+      "FULL": true,
+      "KEYS": [
+        1000,
+        100000,
+        1000000,
+        10000000,
+        100000000,
+        1000000000
+      ],
+      "PASSES": 5,
+      "REPEATS": 1,
+      "SEED": 20261218,
+      "SIZES": [
+        100000000
+      ],
+      "SMT": true,
+      "STRIDE": 15485863,
+      "STUDY": "size",
+      "THREADS": [],
+      "VCPUS": 64
+    }
+  },
+  "ta192": {
+    "experiment": "arch_tpch",
+    "host": "r8a.48xlarge",
+    "run_id": "20261226T085531Z-50311512e5",
+    "settings": {
+      "MODE": "tpch",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "THREADS": [
+        8,
+        16,
+        32,
+        64,
+        96,
+        128,
+        192
+      ],
+      "VCPUS": 192
+    }
+  },
+  "ta64": {
+    "experiment": "arch_tpch",
+    "host": "r8a.16xlarge",
+    "run_id": "20261226T085530Z-aa29f334a7",
+    "settings": {
+      "MODE": "tpch",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "THREADS": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "VCPUS": 64
+    }
+  },
+  "tg192": {
+    "experiment": "arch_tpch",
+    "host": "r8g.48xlarge",
+    "run_id": "20261226T093957Z-1ec34058f8",
+    "settings": {
+      "MODE": "tpch",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "THREADS": [
+        8,
+        16,
+        32,
+        64,
+        96,
+        128,
+        192
+      ],
+      "VCPUS": 192
+    }
+  },
+  "tg64": {
+    "experiment": "arch_tpch",
+    "host": "r8g.16xlarge",
+    "run_id": "20261226T085530Z-584df2f159",
+    "settings": {
+      "MODE": "tpch",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "THREADS": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "VCPUS": 64
+    }
+  },
+  "ti128": {
+    "experiment": "arch_tpch",
+    "host": "r8id.32xlarge",
+    "run_id": "20261226T085530Z-b970d4d4e4",
+    "settings": {
+      "MODE": "tpch",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "THREADS": [
+        32,
+        64
+      ],
+      "VCPUS": 128
+    }
+  },
+  "ti384": {
+    "experiment": "arch_tpch",
+    "host": "r8id.96xlarge",
+    "run_id": "20261226T085532Z-4d4c548d9f",
+    "settings": {
+      "MODE": "socket",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "THREADS": [
+        8,
+        16,
+        32,
+        64,
+        96,
+        128,
+        192
+      ],
+      "VCPUS": 384
+    }
+  },
+  "ti64": {
+    "experiment": "arch_tpch",
+    "host": "r8id.16xlarge",
+    "run_id": "20261226T085529Z-e71eb57c6c",
+    "settings": {
+      "MODE": "tpch",
+      "PASSES": 5,
+      "SCALE": 100,
+      "SEED": 7412,
+      "THREADS": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "VCPUS": 64
+    }
+  }
+}

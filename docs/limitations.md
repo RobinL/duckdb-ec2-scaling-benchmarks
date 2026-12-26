@@ -8,6 +8,10 @@
 * The synthetic input sizes vary from 100 million to 16 billion rows in the main series. At the smallest size each customer occurs exactly once. At larger sizes repeated customer keys change the grouping and window workloads.
 * Historical launch estimates include the root volume where available. A time multiplied by an hourly rate estimates a share of a continuously busy machine. It excludes idle time, provisioning, data generation and transfer costs.
 
+## Architecture studies
+
+The [controlled placement experiments](architecture.md) use one allocation per run. Changing the CPU set can also affect where Linux allocates memory. The forced placement study is separate. Comparing processor families at equal vCPU counts can change the physical core count. In the synthetic fleet, the scan and small join use different input sizes on smaller and larger hosts. Compare only like inputs.
+
 ## Coverage
 
 The scope is locally collected EC2 stages and reviewed campaigns. Local smoke tests, previews, duplicate live snapshots, unsaved attempts and failed launches are omitted. The recovered 10-billion-row gradient study spans two runs. Its first 197 stages retain the original run ID. Their separate diagnostics, where available, came from the replacement machine with the same configuration. The checkpoint lacks plain plans. The configured 512 GB limit is displayed as 476.8 GiB.

@@ -1,6 +1,6 @@
 # Data dictionary
 
-Each of the 45,698 rows has 85 columns. Types below are DuckDB types. JSON documents are stored as UTF-8 strings. Cast them with `::JSON`. See [methodology](methodology.md) for the experiment names and units of observation.
+Each of the 52,986 rows has 85 columns. Types below are DuckDB types. JSON documents are stored as UTF-8 strings. Cast them with `::JSON`. See [methodology](methodology.md) for the experiment names and units of observation.
 
 The key is `(run_id, stage_id, sample_number)`. Use `sample_number = 1` when counting stages. To see one observation vertically, run [getting started](../examples/getting_started.sql).
 
@@ -12,7 +12,7 @@ The key is `(run_id, stage_id, sample_number)`. Use `sample_number = 1` when cou
 | `run_id`, `stage_id` | `VARCHAR` | Collected run or campaign folder ID and stage name within it. |
 | `execution_order` | `INTEGER` | One-based position in the saved stage sequence. Gaps can reflect diagnostic stages. |
 | `block`, `pass_number` | `VARCHAR`, `INTEGER` | Original block or repetition label and its integer value where numeric. |
-| `sample_number`, `warmup_executions` | `INTEGER` | One-based sample within stage and warm-ups per stage or worker. |
+| `sample_number`, `warmup_executions` | `INTEGER` | One-based sample within stage and warm-ups per stage or worker. In `arch_tpch`, the sample is the query number within the suite. |
 | `measurement_type` | `VARCHAR` | `query`, `batch`, `throughput_window`, `generation` or `profile`. |
 | `validation_status`, `included_in_analysis`, `exclusion_reason` | `VARCHAR`, `BOOLEAN`, `VARCHAR` | Stage outcome, selection flag and reason for exclusion. A passing stage can belong to an incomplete run. |
 
@@ -30,7 +30,7 @@ The key is `(run_id, stage_id, sample_number)`. Use `sample_number = 1` when cou
 |---|---|---|
 | `duckdb_version`, `duckdb_engine_version`, `duckdb_commit` | `VARCHAR` | Package or build label, engine tag and short source ID. Use commit to distinguish development builds. |
 | `threads`, `processes` | `INTEGER` | Configured threads per worker and number of processes in this observation. |
-| `pin_threads`, `numa_policy`, `mode` | `VARCHAR` | DuckDB setting, throughput placement policy and experiment-specific case or layout. |
+| `pin_threads`, `numa_policy`, `mode` | `VARCHAR` | DuckDB setting, CPU or memory placement policy and experiment-specific case or layout. |
 | `memory_limit` | `VARCHAR` | DuckDB memory limit per connection or process as reported, including units. |
 | `storage_format`, `storage_compatibility` | `VARCHAR` | Main input format and native database compatibility setting. |
 | `generator_version`, `generation_threads` | `VARCHAR`, `INTEGER` | Build and thread count used to generate the input where known. |
@@ -40,8 +40,8 @@ The key is `(run_id, stage_id, sample_number)`. Use `sample_number = 1` when cou
 | Column | Type | Meaning |
 |---|---|---|
 | `query_id`, `query_sql` | `VARCHAR` | Query label within workload and SQL or parameterised worker statement. |
-| `scale_factor`, `input_rows`, `database_bytes` | `INTEGER`, `BIGINT`, `BIGINT` | TPC-H scale, study input size or primary table rows, and native file size. For TPC-H only Q1 uses lineitem as the primary input. All table counts are in `extra_parameters`. |
-| `group_cardinality`, `result_rows` | `BIGINT` | Target group count in the gradient study and number of fetched rows when explicitly recorded. |
+| `scale_factor`, `input_rows`, `database_bytes` | `INTEGER`, `BIGINT`, `BIGINT` | TPC-H scale, study input size or primary table rows, and native file size. Where TPC-H table counts were recorded, Q1 uses lineitem and `extra_parameters` holds the counts. The architecture suites recorded scale only. |
+| `group_cardinality`, `result_rows` | `BIGINT` | Target group count where recorded and number of fetched rows when explicitly recorded. |
 
 ## Measured performance
 
@@ -61,14 +61,14 @@ The key is `(run_id, stage_id, sample_number)`. Use `sample_number = 1` when cou
 | `profile_peak_buffer_memory_bytes`, `profile_peak_temp_dir_bytes` | `BIGINT` | DuckDB peak buffer and temporary directory sizes in bytes. |
 | `profile_bytes_read`, `profile_bytes_written` | `BIGINT` | DuckDB I/O counters in bytes. |
 | `extra_parameters` | `VARCHAR` | JSON with study-specific settings, CPU masks, table sizes, build or layout information. |
-| `extra_metrics` | `VARCHAR` | JSON with stage I/O, trace counters, worker intervals or setup costs. Stage values repeat across samples. Original timing fields are in seconds and trace clock counters in nanoseconds. |
+| `extra_metrics` | `VARCHAR` | JSON with stage I/O, trace counters, worker intervals or setup costs. Stage values repeat across samples. For `arch_tpch`, CPU time and warm-up time are suite totals here. See the [placement field guide](architecture.md). Original timing fields are in seconds and trace clock counters in nanoseconds. |
 
 ## Reproduction and stage context
 
 | Column | Type | Meaning |
 |---|---|---|
 | `generation_sql`, `generation_sql_source` | `VARCHAR` | Input SQL and provenance, either `recorded_ddl` or `reconstructed`. |
-| `generation_parameters_json` | `VARCHAR` | Input recipe, sizes, layout or generator options, depending on the study. |
+| `generation_parameters_json` | `VARCHAR` | Input recipe, sizes, layout or generator options, depending on the study. `in_memory` identifies resident synthetic inputs. |
 | `data_seed`, `schedule_seed` | `INTEGER` | Synthetic data seed and run-order randomisation seed. |
 | `warmup_wall_time_ms`, `warmup_cpu_time_ms` | `DOUBLE` | Elapsed and CPU milliseconds for the recorded warm-up before this stage. |
 | `duckdb_settings_json` | `VARCHAR` | Available query settings, including per-worker configuration where captured. |

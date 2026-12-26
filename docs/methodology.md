@@ -4,12 +4,18 @@
 
 ## Choosing observations
 
-Use `included_in_analysis` to select the 44,266 observations from the retained series. For individual query latency, also filter on `measurement_type = 'query'` and select a specific experiment. This leaves 43,372 query observations across the collection. The other retained measurements cover batches, throughput windows, generation and RAM diagnostics. Warm-up timings are stored in separate columns where available. Null means unavailable or inapplicable. Zero is a recorded value.
+[CPU placement and processor comparisons](architecture.md) covers the 19 added runs, including the placement keys and example results. In `arch_tpch`, sample numbers 1–22 identify different queries within one timed suite. Sum their times within each stage before taking the median across rounds. Keep the `mode` column when grouping. The same thread count can use several CPU layouts.
 
-The unique observation key is **(`run_id`, `stage_id`, `sample_number`)**. Samples within a stage share a setup and usually a warm-up. They are repeated measurements on the same host. Pool samples to reproduce the published medians. Compare thread counts within a fixed experiment, query, input, build, host type, storage format and execution policy. The available thread counts vary across machines. The measurements using the DuckDB TPC-H extension are unaudited and are not comparable to official TPC Benchmark Results.
+Use `included_in_analysis` to select the 51,536 observations from the retained series. For individual query latency, also filter on `measurement_type = 'query'` and select a specific experiment. This leaves 50,642 query observations across the collection. The other retained measurements cover batches, throughput windows, generation and RAM diagnostics. Warm-up timings are stored in separate columns where available. Null means unavailable or inapplicable. Zero is a recorded value.
+
+The unique observation key is **(`run_id`, `stage_id`, `sample_number`)**. Samples within a stage share a setup and usually a warm-up. They are repeated measurements on the same host. Pool repeated calls for a query median. For a suite median, sum all 22 query times per stage first. Compare thread counts within a fixed experiment, query, input, build, host type, storage format and execution policy. The available thread counts vary across machines. The measurements using the DuckDB TPC-H extension are unaudited and are not comparable to official TPC Benchmark Results.
 
 | Experiment | What varies |
 |---|---|
+| `smt` | 32 versus 64 threads on one or two NUMA nodes, with verified affinity. |
+| `arch_fleet`, `arch_pilot` | Intel, AMD and Graviton4 synthetic queries. The calibration pass is excluded. |
+| `arch_placement`, `arch_remote` | Controlled socket, core and memory placement on a 384-vCPU Intel host. |
+| `arch_tpch` | TPC-H SF100 across seven hosts. Each stage contains 22 different queries. |
 | `tpch_versions` | 22 queries, scales 1 through 10,000, versions and threads. SF10,000 has one build and two samples per cell. Other scales have four. |
 | `tpch_fleet`, `low_tpch` | Additional hosts and the separate 1–64 thread sweep. The original fleet's 384-vCPU DuckDB 2.0.0 rows appear once under `tpch_versions`. |
 | `synthetic_scaling`, `low_synthetic`, `parquet` | Synthetic data size, versions, threads and file format. The Parquet study also includes native controls. |
@@ -33,17 +39,17 @@ The JSON columns are UTF-8 strings. Cast to JSON for exploration. The exporter p
 
 ## Reproducing and interpreting stages
 
-There are **19,916 stages** across the 45,698 observations, including pilots. A stage can contain several samples. Use `sample_number = 1` to count stages or compare resource readings. Keep all samples to compute query medians. See [stage metrics](../examples/stage_metrics.sql) for worked examples.
+There are **22,689 stages** across the 52,986 observations, including pilots. A stage can contain several samples. Use `sample_number = 1` to count stages or compare resource readings. Keep all samples to compute query medians. See [stage metrics](../examples/stage_metrics.sql) for worked examples.
 
 | Available information | Stages with data |
 |---|---:|
-| Generation SQL, parameters, query settings and stage timestamps | 19,916 |
-| Reference hash | 19,910 |
-| CPU topology | 14,924 |
-| Warm-up elapsed and CPU times | 14,351 |
-| Operating system, kernel and monitoring logs | 11,378 |
-| At least one process memory reading within the stage | 7,504 |
-| At least one complete disk sampling interval within the stage | 4,773 |
+| Generation SQL, parameters, query settings and stage timestamps | 22,689 |
+| Reference hash | 20,250 |
+| CPU topology | 17,697 |
+| Both warm-up elapsed and CPU times | 14,476 |
+| Operating system, kernel and monitoring logs | 14,151 |
+| At least one process memory reading within the stage | 9,254 |
+| At least one complete disk sampling interval within the stage | 5,321 |
 
 ### Inputs and validation
 
@@ -51,8 +57,8 @@ Review `generation_sql` before executing it. Some scales generate billions of ro
 
 * **Recorded DDL** comes from the field guide, gradient and top-customer setup records. Generation settings and statements are assembled in execution order. The original runner also performs checkpoints, validation and file management.
 * **Reconstructed SQL** expresses the input logic using the generator code and saved parameters. Physical row order, compression, file boundaries and row groups can differ. For synthetic scaling, the SQL creates the tables needed by the selected query using a single range. The original generator used batched offsets, a fixed calendar and a separate database build. The recipe records batch sizes and domains. For the May data, the SQL combines 100 input files into one logical range. For spectrum and RAM, repeated copies come from the same expression instead of an attached seed database. TPC-H requires the tpch extension, the indicated generator version and the relevant storage compatibility when creating the database.
-* **Seeds** for data and shuffled execution order have different meanings. The scheduling seeds on reviewed campaigns were checked by reconstructing their saved permutations. Deterministic arithmetic inputs and TPC-H have no separate recorded data seed. A null seed does not imply random data.
-* **Reference hashes** identify expected results, not individual timed answers. The original TPC-H hashes are preserved. Elsewhere the export hashes the saved expected result with Python `hashlib.sha256(json.dumps(reference, default=str).encode()).hexdigest()`. The May reference is assembled from the job's expected date and count pairs with the constant synthetic name. Single aggregate rows can be flat arrays while multi-row answers are nested. Preserve types, order and formatting. Floating-point tolerances and tied rankings can admit valid results with different hashes. Generation-only stages have no query answer.
+* **Seeds** for data and shuffled execution order have different meanings. The original synthetic campaigns were checked by reconstructing their saved permutations. Deterministic arithmetic inputs and TPC-H have no separate recorded data seed. A null seed does not imply random data.
+* **Reference hashes** identify expected results, not individual timed answers. The original TPC-H hashes are preserved. Elsewhere the export hashes the saved expected result with Python `hashlib.sha256(json.dumps(reference, default=str).encode()).hexdigest()`. The May reference is assembled from the job's expected date and count pairs with the constant synthetic name. Single aggregate rows can be flat arrays while multi-row answers are nested. Preserve types, order and formatting. Floating-point tolerances and tied rankings can admit valid results with different hashes. Generation-only stages have no query answer. The new architecture synthetic runs store measured answer hashes in `extra_metrics` and leave the reference column null. For `arch_tpch`, the first warm-up supplied reference hashes.
 
 ### Monitoring and settings
 

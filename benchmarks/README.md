@@ -27,6 +27,10 @@ The runner checks the snapshot against its SHA-256 manifest, reads the selected 
 
 The first warm-up supplies a consistency check for later results, with tolerance for floating point. A mismatch stops the run. Tied results in a different order can also trigger this check. Treat output from a failed run as incomplete.
 
+## CPU placement experiments
+
+See the separate [Linux placement workers](placement/README.md) for the original CPU affinity, memory binding and architecture tests. They use DuckDB 2.0.0 and require matching hardware.
+
 ## Scope
 
 This is a portable adaptation of the measurement loop for a single DuckDB build. For a cross-version experiment, use separate Python environments and read the same completed, compatible database. The small examples are for testing the workflow. They have different input sizes, resource limits and thread settings from the EC2 runs.
