@@ -27,6 +27,21 @@ The runner checks the snapshot against its SHA-256 manifest, reads the selected 
 
 The first warm-up supplies a consistency check for later results, with tolerance for floating point. A mismatch stops the run. Tied results in a different order can also trigger this check. Treat output from a failed run as incomplete.
 
+## Disk spilling experiments
+
+The [spill runner](spill.py) follows the [disk spilling study](../docs/spill.md). It uses DuckDB 2.0.1 and the same SQL as the archived runs. Try a small input first on Linux or macOS.
+
+```sh
+python generators/synthetic.py --rows 10000 --threads 4 --no-pairs --output local/spill.duckdb
+python benchmarks/spill.py local/spill.duckdb --threads 1 2 --nvme-temp local/scratch --output local/spill-results
+```
+
+The small run checks the workflow and may use no temporary space. To match the EC2 inputs, build a separate file for each of 100000000, 200000000 and 400000000 rows on local NVMe. Use the default seed and four generation threads. Allow space for both the database and temporary files. Pass half and all logical CPUs to `--threads`. Leave `--queries` unset for all eight queries or select a subset such as `--queries group_wide window`.
+
+For the matched comparison, keep the database and `--nvme-temp` on local NVMe and add `--gp3-temp` with a directory on the gp3 filesystem. This adds four queries at the highest specified thread count for inputs up to 200 million rows. The runner checks for separate filesystems. The storage labels describe the paths you supply, so verify the underlying devices yourself.
+
+Each timing stage runs in a fresh process with one warm-up and two timed calls. Pass two reverses pass one. A third pass collects plans and profiles in separate processes. The worker checks answers, row counts and profile operators. Output includes `settings.json` and one JSON file per stage. Timings in the files are seconds. Process I/O deltas require Linux. This runner leaves DuckDB's memory limit at the host default and does not provision storage or reproduce the calibration step.
+
 ## CPU placement experiments
 
 See the separate [Linux placement workers](placement/README.md) for the original CPU affinity, memory binding and architecture tests. They use DuckDB 2.0.0 and require matching hardware.

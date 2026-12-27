@@ -8,6 +8,10 @@
 * The synthetic input sizes vary from 100 million to 16 billion rows in the main series. At the smallest size each customer occurs exactly once. At larger sizes repeated customer keys change the grouping and window workloads.
 * Historical launch estimates include the root volume where available. A time multiplied by an hourly rate estimates a share of a continuously busy machine. It excludes idle time, provisioning, data generation and transfer costs.
 
+## Disk spilling
+
+Only 24 configurations have a matched gp3 comparison. All input databases stayed on local NVMe. The gp3 root volume also served the operating system. [Spill counters](spill.md) come from separate diagnostic calls, so a positive value cannot establish how many bytes a particular timed call wrote. The Linux process counters include other I/O.
+
 ## Architecture studies
 
 The [controlled placement experiments](architecture.md) use one allocation per run. Changing the CPU set can also affect where Linux allocates memory. The forced placement study is separate. Comparing processor families at equal vCPU counts can change the physical core count. In the synthetic fleet, the scan and small join use different input sizes on smaller and larger hosts. Compare only like inputs.

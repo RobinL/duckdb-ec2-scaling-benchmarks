@@ -32,9 +32,42 @@ def main():
             FROM observations
         """).fetchone()
         require(
-            stats == (52986, 52986, 22689, 51536, 50642, 3004, 24),
+            stats == (55386, 55386, 23889, 53936, 53042, 3604, 24),
             f"Unexpected counts {stats}",
         )
+        db.execute("""
+            CREATE TEMP VIEW spill AS
+            SELECT run_id, query_id, input_rows, threads, memory_limit, mode, profile_id,
+                   count(*) AS calls, count(DISTINCT stage_id) AS stages,
+                   count(DISTINCT pass_number) AS passes,
+                   count(DISTINCT explain_analyze_json) AS diagnostics,
+                   min(json_extract_string(explain_analyze_json,
+                       '$.system.total_bytes_spilled')::BIGINT) AS spilled,
+                   countif(included_in_analysis AND validation_status='passed'
+                       AND profile_scope='separate_execution' AND profile_peak_temp_dir_bytes >= 0
+                       AND json_extract_string(extra_metrics, '$.total_bytes_spilled')::BIGINT =
+                           json_extract_string(explain_analyze_json,
+                               '$.system.total_bytes_spilled')::BIGINT) AS passed
+            FROM observations WHERE experiment='spill'
+            GROUP BY ALL
+        """)
+        coverage = db.execute("""
+            SELECT count(*), count(DISTINCT profile_id), count(DISTINCT run_id),
+                   count(DISTINCT query_id), countif(mode='nvme'), countif(mode='gp3'),
+                   countif(spilled>0), sum(calls),
+                   countif(calls=4 AND passed=4 AND stages=2 AND passes=2 AND diagnostics=1)
+            FROM spill
+        """).fetchone()
+        require(
+            coverage == (600, 600, 12, 8, 576, 24, 57, 2400, 600),
+            f"Unexpected spill measurements {coverage}",
+        )
+        pairs = db.execute("""
+            SELECT count(*) FROM spill n JOIN spill g
+            USING (run_id, query_id, input_rows, threads, memory_limit)
+            WHERE n.mode='nvme' AND g.mode='gp3'
+        """).fetchone()[0]
+        require(pairs == 24, f"Found {pairs} matched storage comparisons")
         counts = dict(
             db.execute("""
             SELECT experiment, count(*) FROM observations
