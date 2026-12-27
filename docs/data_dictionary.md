@@ -1,6 +1,6 @@
 # Data dictionary
 
-Each of the 55,830 rows has 85 columns. Types below are DuckDB types. JSON documents are stored as UTF-8 strings. Cast them with `::JSON`. See [methodology](methodology.md) for the experiment names and units of observation.
+Each of the 58,492 rows has 85 columns. Types below are DuckDB types. JSON documents are stored as UTF-8 strings. Cast them with `::JSON`. See [methodology](methodology.md) for the experiment names and units of observation.
 
 The key is `(run_id, stage_id, sample_number)`. Use `sample_number = 1` when counting stages. To see one observation vertically, run [getting started](../examples/getting_started.sql).
 

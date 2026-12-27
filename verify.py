@@ -110,10 +110,26 @@ def main():
             FROM observations
         """).fetchone()
         require(
-            stats == (55830, 55830, 24111, 54380, 53486, 3715, 24),
+            stats == (58492, 58492, 24554, 57042, 56148, 3886, 24),
             f"Unexpected counts {stats}",
         )
         verify_comparison(db)
+        reports = db.execute("""
+            SELECT experiment, count(*), count(DISTINCT run_id), count(DISTINCT profile_id)
+            FROM observations
+            WHERE experiment IN ('os_probe','parquet_import','parquet_reports','s3_reports')
+              AND included_in_analysis AND validation_status='passed'
+            GROUP BY experiment ORDER BY experiment
+        """).fetchall()
+        require(
+            reports == [
+                ("os_probe", 1200, 4, 85),
+                ("parquet_import", 510, 1, 34),
+                ("parquet_reports", 600, 1, 12),
+                ("s3_reports", 352, 1, 40),
+            ],
+            f"Unexpected OS or storage results {reports}",
+        )
         db.execute("""
             CREATE TEMP VIEW spill AS
             SELECT run_id, query_id, input_rows, threads, memory_limit, mode, profile_id,

@@ -2,9 +2,9 @@
 
 [**Download the Parquet file**](data/duckdb_benchmarks.parquet?raw=1) · [Data dictionary](docs/data_dictionary.md) · [Methodology](#methodology) · [Limitations](docs/limitations.md)
 
-This repository contains the **individual measurements, SQL and code** behind my study of how DuckDB scales on Amazon EC2. The [results file](data/duckdb_benchmarks.parquet?raw=1) contains 55,830 observations across six DuckDB builds and 26 EC2 instance types. It includes query timings, input recipes, machine and DuckDB settings, query plans where available and 3,715 distinct JSON execution profiles.
+This repository contains the **individual measurements, SQL and code** behind my study of how DuckDB scales on Amazon EC2. The [results file](data/duckdb_benchmarks.parquet?raw=1) contains 58,492 observations across six DuckDB builds and 27 EC2 instance types. It includes query timings, input recipes, machine and DuckDB settings, query plans where available and 3,886 distinct JSON execution profiles.
 
-The 4.6 MiB Parquet file contains the results. To generate the input tables yourself, use the [input generators](generators/README.md). You can also [run the queries locally](benchmarks/README.md) or [explore the recorded results in SQL](#explore-the-results).
+The 4.8 MiB Parquet file contains the results. To generate the input tables yourself, use the [input generators](generators/README.md). You can also [run the queries locally](benchmarks/README.md) or [explore the recorded results in SQL](#explore-the-results).
 
 ## Methodology
 
@@ -54,6 +54,8 @@ For each input size and DuckDB build in `tpch_versions` and `synthetic_scaling`,
 These are warm timings on the same host. The [limitations](docs/limitations.md) explain what repeated calls can tell us about variability. We collected synthetic execution profiles in a separate pass. Use `wall_time_ms` for the timed calls and [profile metrics](examples/query_profiles.sql) to investigate where the work went.
 
 ### Other experiments
+
+The [Windows, Linux, Parquet and S3 experiments](docs/reports.md) compare operating systems and measure how long it takes to get results when importing or downloading data. The report timings include setup. [Run the SQL](examples/reports.sql) to see when those upfront costs paid off.
 
 The [experiment guide](docs/methodology.md) lists the other series and their measurement procedures. In particular, the [64-vCPU comparison](docs/default_comparison.md) changes machines, the [spilling study](docs/spill.md) varies temporary storage, and the [CPU placement study](docs/architecture.md) controls which cores DuckDB can use. For the latter’s TPC-H suite, sum the 22 query times within each round before taking the median across rounds.
 
@@ -107,7 +109,7 @@ https://raw.githubusercontent.com/RobinL/duckdb-ec2-scaling-benchmarks/main/data
 
 ## Choose the right rows
 
-* For query latency, filter on `included_in_analysis AND measurement_type = 'query'`. This selects 53,486 observations. Pick an experiment before comparing versions or machines. For `arch_tpch` the 22 samples within each stage are distinct queries. Keep all of them to reproduce suite totals.
+* For query latency, filter on `included_in_analysis AND measurement_type = 'query'`. This selects 56,148 observations. Pick an experiment before comparing versions or machines. For `arch_tpch` the 22 samples within each stage are distinct queries. Keep all of them to reproduce suite totals.
 * Each timed call has its own row. Several calls may share a stage, warm-up and sampled resource readings. Use `sample_number = 1` to look at stages once each.
 * Most profiles come from a separate diagnostic execution. Count distinct `profile_id` values when analysing profiles. A missing measurement is null.
 * The complete file also includes batches, throughput windows, generation, diagnostics and excluded pilots. See the [experiment guide](docs/methodology.md) for the differences.
@@ -118,6 +120,7 @@ Each SQL file runs independently from the repository root.
 
 | Question | Example |
 |---|---|
+| How do Windows and Linux compare? When should I import Parquet or download from S3? | [OS and report timings](examples/reports.sql) |
 | How do Intel, AMD and Graviton4 compare at 64 vCPUs? | [Matched workloads and costs](examples/default_comparison.sql) |
 | Which queries spilled and how did temporary storage affect latency? | [Disk spilling](examples/spill.sql) |
 | How do sockets, hyperthreading and memory placement affect query times? | [CPU placement and architecture](examples/architecture.sql) |
