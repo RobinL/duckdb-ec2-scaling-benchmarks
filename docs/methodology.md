@@ -4,16 +4,19 @@
 
 ## Choosing observations
 
+[Matched 64-vCPU comparison](default_comparison.md) covers 37 queries on three hosts. Take the median of the four calls per host and query, then sum those medians within each workload. These are different measurements from `arch_tpch` suite rounds.
+
 [Disk spilling](spill.md) covers 12 runs at the default memory limit. Use `mode` to distinguish temporary storage and `profile_id` to count the 600 separately profiled configurations once each.
 
 [CPU placement and processor comparisons](architecture.md) covers the 19 added runs, including the placement keys and example results. In `arch_tpch`, sample numbers 1–22 identify different queries within one timed suite. Sum their times within each stage before taking the median across rounds. Keep the `mode` column when grouping. The same thread count can use several CPU layouts.
 
-Use `included_in_analysis` to select the 53,936 observations from the retained series. For individual query latency, also filter on `measurement_type = 'query'` and select a specific experiment. This leaves 53,042 query observations across the collection. The other retained measurements cover batches, throughput windows, generation and RAM diagnostics. Warm-up timings are stored in separate columns where available. Null means unavailable or inapplicable. Zero is a recorded value.
+Use `included_in_analysis` to select the 54,380 observations from the retained series. For individual query latency, also filter on `measurement_type = 'query'` and select a specific experiment. This leaves 53,486 query observations across the collection. The other retained measurements cover batches, throughput windows, generation and RAM diagnostics. Warm-up timings are stored in separate columns where available. Null means unavailable or inapplicable. Zero is a recorded value.
 
-The unique observation key is **(`run_id`, `stage_id`, `sample_number`)**. Samples within a stage share a setup and usually a warm-up. They are repeated measurements on the same host. Pool repeated calls for a query median. For a suite median, sum all 22 query times per stage first. Compare thread counts within a fixed experiment, query, input, build, host type, storage format and execution policy. The available thread counts vary across machines. The measurements using the DuckDB TPC-H extension are unaudited and are not comparable to official TPC Benchmark Results.
+The unique observation key is **(`run_id`, `stage_id`, `sample_number`)**. Samples within a stage share a setup and usually a warm-up. They are repeated measurements on the same host. Pool repeated calls for a query median. For an `arch_tpch` suite median, sum all 22 query times per stage first. Compare thread counts within a fixed experiment, query, input, build, host type, storage format and execution policy. The available thread counts vary across machines. The measurements using the DuckDB TPC-H extension are unaudited and are not comparable to official TPC Benchmark Results.
 
 | Experiment | What varies |
 |---|---|
+| `default_comparison` | Three general-purpose hosts running 22 TPC-H SF100 queries and 15 synthetic queries at 64 threads. Filter by `workload` to separate them. |
 | `spill` | Eight queries, three input sizes and two thread counts with local NVMe temporary storage. A subset also used gp3. |
 | `smt` | 32 versus 64 threads on one or two NUMA nodes, with verified affinity. |
 | `arch_fleet`, `arch_pilot` | Intel, AMD and Graviton4 synthetic queries. The calibration pass is excluded. |
@@ -34,7 +37,7 @@ The unique observation key is **(`run_id`, `stage_id`, `sample_number`)**. Sampl
 
 ## Reading profiles
 
-There are **3,604 distinct JSON execution profiles** and 24 text profiles. Plain EXPLAIN describes a plan and carries no measured operator timings. TPC-H version and fleet runs have plain plans only. Low-thread TPC-H has SQL and timings only. Some gradient configurations were deliberately profiled at selected thread counts.
+There are **3,715 distinct JSON execution profiles** and 24 text profiles. Plain EXPLAIN describes a plan and carries no measured operator timings. TPC-H version and fleet runs have plain plans only. Low-thread TPC-H has SQL and timings only. Some gradient configurations were deliberately profiled at selected thread counts.
 
 A separate diagnostic can be attached to multiple timed samples. **Deduplicate by `profile_id`** before counting or averaging profiles. Use `wall_time_ms` for the benchmark and `profile_latency_ms` for the diagnostic. Profiling adds overhead. Peak memory and temporary space can reflect earlier work in the same connection. DuckDB I/O counters and kernel I/O counters have different scopes.
 
@@ -42,17 +45,17 @@ The JSON columns are UTF-8 strings. Cast to JSON for exploration. The exporter p
 
 ## Reproducing and interpreting stages
 
-There are **23,889 stages** across the 55,386 observations, including pilots. A stage can contain several samples. Use `sample_number = 1` to count stages or compare resource readings. Keep all samples to compute query medians. See [stage metrics](../examples/stage_metrics.sql) for worked examples.
+There are **24,111 stages** across the 55,830 observations, including pilots. A stage can contain several samples. Use `sample_number = 1` to count stages or compare resource readings. Keep all samples to compute query medians. See [stage metrics](../examples/stage_metrics.sql) for worked examples.
 
 | Available information | Stages with data |
 |---|---:|
-| Generation SQL, parameters, query settings and stage timestamps | 23,889 |
-| Reference hash | 21,450 |
-| CPU topology | 17,697 |
-| Both warm-up elapsed and CPU times | 15,676 |
-| Operating system, kernel and monitoring logs | 14,151 |
-| At least one process memory reading within the stage | 9,254 |
-| At least one complete disk sampling interval within the stage | 5,321 |
+| Generation SQL, parameters, query settings and stage timestamps | 24,111 |
+| Reference hash | 21,672 |
+| CPU topology | 17,919 |
+| Both warm-up elapsed and CPU times | 15,898 |
+| Operating system, kernel and monitoring logs | 14,373 |
+| At least one process memory reading within the stage | 9,360 |
+| At least one complete disk sampling interval within the stage | 5,355 |
 
 ### Inputs and validation
 

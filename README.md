@@ -4,7 +4,11 @@
 
 How many threads should a DuckDB query use? For one aggregation over 1.6 billion sales, the median time fell from **4.72 seconds at 32 threads to 1.20 seconds at 192 threads**. At 384 threads it rose to **1.63 seconds**. You can use the individual measurements to see how that pattern changes with the query, input size, machine and DuckDB build.
 
-The December 2026 dataset contains **55,386 observations** across six DuckDB builds and 24 EC2 instance types. A single 4.5 MiB Parquet file holds the timings, query SQL, input recipes, hardware settings and available execution plans. It includes 3,604 distinct JSON execution profiles. The generated input tables are separate and can be large.
+The December 2026 dataset contains **55,830 observations** across six DuckDB builds and 26 EC2 instance types. A single 4.6 MiB Parquet file holds the timings, query SQL, input recipes, hardware settings and available execution plans. It includes 3,715 distinct JSON execution profiles. The generated input tables are separate and can be large.
+
+## Which 64-vCPU instance was fastest?
+
+The AMD `m8a.16xlarge` had the **lowest median time on 35 of 37 queries**. Intel led on TPC-H Q2 and Graviton4 on the synthetic date filter. The three machines differed in physical core count and storage. See the [matched comparison](docs/default_comparison.md) for the timings, historical cost estimates and limits of the comparison.
 
 ## How much does temporary storage matter?
 
@@ -50,7 +54,7 @@ https://raw.githubusercontent.com/RobinL/duckdb-ec2-scaling-benchmarks/main/data
 
 ## Choose the right rows
 
-* For query latency, filter on `included_in_analysis AND measurement_type = 'query'`. This selects 53,042 observations. Pick an experiment before comparing versions or machines. For `arch_tpch` the 22 samples within each stage are distinct queries. Keep all of them to reproduce suite totals.
+* For query latency, filter on `included_in_analysis AND measurement_type = 'query'`. This selects 53,486 observations. Pick an experiment before comparing versions or machines. For `arch_tpch` the 22 samples within each stage are distinct queries. Keep all of them to reproduce suite totals.
 * Each timed call has its own row. Several calls may share a stage, warm-up and sampled resource readings. Use `sample_number = 1` to look at stages once each.
 * Most profiles come from a separate diagnostic execution. Count distinct `profile_id` values when analysing profiles. A missing measurement is null.
 * The complete file also includes batches, throughput windows, generation, diagnostics and excluded pilots. See the [experiment guide](docs/methodology.md) for the differences.
@@ -61,6 +65,7 @@ Each SQL file runs independently from the repository root.
 
 | Question | Example |
 |---|---|
+| How do Intel, AMD and Graviton4 compare at 64 vCPUs? | [Matched workloads and costs](examples/default_comparison.sql) |
 | Which queries spilled and how did temporary storage affect latency? | [Disk spilling](examples/spill.sql) |
 | How do sockets, hyperthreading and memory placement affect query times? | [CPU placement and architecture](examples/architecture.sql) |
 | What experiments are available? What does one observation look like? | [Inventory and transposed row](examples/getting_started.sql) |

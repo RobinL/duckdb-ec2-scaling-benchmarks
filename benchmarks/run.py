@@ -15,7 +15,7 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 SERIES = {"synthetic": "synthetic_scaling", "tpch": "tpch_versions"}
 
 
-def statements(workload):
+def statements(workload, matched=False):
     """Load only the fixed query set from the bundled, checksummed dataset."""
     path = DATA / "duckdb_benchmarks.parquet"
     if (
@@ -26,14 +26,40 @@ def statements(workload):
     with duckdb.connect() as db:
         rows = db.execute(
             """SELECT DISTINCT query_id, query_sql FROM read_parquet(?)
-               WHERE experiment = ? AND included_in_analysis
+               WHERE experiment = ? AND workload = ? AND included_in_analysis
                ORDER BY query_id""",
-            [str(path), SERIES[workload]],
+            [
+                str(path),
+                "default_comparison" if matched else SERIES[workload],
+                workload,
+            ],
         ).fetchall()
     queries = dict(rows)
     if not queries or len(queries) != len(rows):
         raise ValueError("Expected one SQL statement per query ID")
     return queries
+
+
+def matched_passes(workload, threads, queries):
+    """Read the two orders shared by all three EC2 workers."""
+    with duckdb.connect() as db:
+        rows = db.execute(
+            """
+            SELECT DISTINCT pass_number, execution_order, query_id
+            FROM read_parquet(?) WHERE experiment = 'default_comparison'
+              AND workload = ? AND included_in_analysis
+            ORDER BY execution_order
+        """,
+            [str(DATA / "duckdb_benchmarks.parquet"), workload],
+        ).fetchall()
+    passes = {}
+    for block, _, q in rows:
+        passes.setdefault(block, []).append((threads, q))
+    if set(passes) != {1, 2} or any(
+        sorted(q for _, q in cases) != sorted(queries) for cases in passes.values()
+    ):
+        raise ValueError("Incomplete comparison schedule")
+    return passes
 
 
 def measure(db, sql):
@@ -66,6 +92,11 @@ def run(args, queries):
         else (20261221 if args.workload == "synthetic" else 20261218)
     )
     rng = random.Random(seed)
+    recorded = (
+        matched_passes(args.workload, args.threads[0], queries)
+        if args.default_comparison
+        else None
+    )
     config = {"threads": args.threads[0]}
     if args.memory_limit:
         config["memory_limit"] = args.memory_limit
@@ -94,8 +125,11 @@ def run(args, queries):
             ]
         )
         for block in range(1, args.passes + 1):
-            order = cases.copy()
-            rng.shuffle(order)
+            if recorded:
+                order = recorded[block]
+            else:
+                order = cases.copy()
+                rng.shuffle(order)
             with duckdb.connect(
                 str(args.database), read_only=True, config=config
             ) as db:
@@ -116,11 +150,16 @@ def run(args, queries):
                         "memory_limit": settings[0],
                         "pin_threads": settings[1],
                     }
+                    if recorded:
+                        metadata["experiment"] = "default_comparison"
+                        metadata["timing_order"] = recorded
                     (args.output / "settings.json").write_text(
                         json.dumps(metadata, indent=2) + "\n"
                     )
                 for threads, q in order:
                     db.execute(f"SET threads={threads}")
+                    if recorded and args.workload == "tpch":
+                        db.execute("EXPLAIN (FORMAT JSON) " + queries[q]).fetchall()
                     warm, warm_ms, warm_cpu = measure(db, queries[q])
                     samples = [measure(db, queries[q]) for _ in range(args.repeats)]
                     expected = reference.setdefault(q, warm)
@@ -185,6 +224,11 @@ def main():
         action="store_true",
         help="Run a separate profile pass after all timings",
     )
+    parser.add_argument(
+        "--default-comparison",
+        action="store_true",
+        help="Use the matched EC2 timing order and settings with one thread count.",
+    )
     args = parser.parse_args()
     if min(*args.threads, args.passes, args.repeats) < 1 or len(
         set(args.threads)
@@ -192,7 +236,22 @@ def main():
         parser.error(
             "Use distinct positive thread counts and positive pass and repeat counts"
         )
-    queries = statements(args.workload)
+    if args.default_comparison:
+        if (
+            len(args.threads) != 1
+            or args.queries
+            or args.seed is not None
+            or args.passes != 2
+            or args.repeats != 2
+        ):
+            parser.error(
+                "Use one --threads value and the original two passes, two repeats, seed and query set"
+            )
+        args.profiles = True
+        if args.workload == "synthetic":
+            args.memory_limit = args.memory_limit or "200GB"
+            args.pin_threads = args.pin_threads or "on"
+    queries = statements(args.workload, args.default_comparison)
     if args.queries:
         if set(args.queries) - queries.keys():
             parser.error("Available IDs are " + ", ".join(queries))

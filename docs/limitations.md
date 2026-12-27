@@ -8,6 +8,10 @@
 * The synthetic input sizes vary from 100 million to 16 billion rows in the main series. At the smallest size each customer occurs exactly once. At larger sizes repeated customer keys change the grouping and window workloads.
 * Historical launch estimates include the root volume where available. A time multiplied by an hourly rate estimates a share of a continuously busy machine. It excludes idle time, provisioning, data generation and transfer costs.
 
+## Matched 64-vCPU comparison
+
+The [three general-purpose hosts](default_comparison.md) differ in physical cores, storage and processor architecture. The TPC-H and synthetic workloads use different settings. Compare like queries across hosts and count each diagnostic once. Costs use the historical compute scenarios in the accompanying CSV and exclude storage charges.
+
 ## Disk spilling
 
 Only 24 configurations have a matched gp3 comparison. All input databases stayed on local NVMe. The gp3 root volume also served the operating system. [Spill counters](spill.md) come from separate diagnostic calls, so a positive value cannot establish how many bytes a particular timed call wrote. The Linux process counters include other I/O.

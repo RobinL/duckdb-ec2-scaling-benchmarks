@@ -1,6 +1,6 @@
 # Data dictionary
 
-Each of the 55,386 rows has 85 columns. Types below are DuckDB types. JSON documents are stored as UTF-8 strings. Cast them with `::JSON`. See [methodology](methodology.md) for the experiment names and units of observation.
+Each of the 55,830 rows has 85 columns. Types below are DuckDB types. JSON documents are stored as UTF-8 strings. Cast them with `::JSON`. See [methodology](methodology.md) for the experiment names and units of observation.
 
 The key is `(run_id, stage_id, sample_number)`. Use `sample_number = 1` when counting stages. To see one observation vertically, run [getting started](../examples/getting_started.sql).
 
@@ -60,8 +60,8 @@ The key is `(run_id, stage_id, sample_number)`. Use `sample_number = 1` when cou
 | `profile_cpu_time_ms`, `profile_latency_ms` | `DOUBLE` | DuckDB profile CPU and elapsed milliseconds. |
 | `profile_peak_buffer_memory_bytes`, `profile_peak_temp_dir_bytes` | `BIGINT` | DuckDB peak buffer and temporary directory sizes in bytes. |
 | `profile_bytes_read`, `profile_bytes_written` | `BIGINT` | DuckDB I/O counters in bytes. |
-| `extra_parameters` | `VARCHAR` | JSON with study-specific settings, CPU masks, table sizes, build or layout information. For `spill`, includes `database_medium`, `temp_medium`, `memory_policy` and `profile_stage_id`. |
-| `extra_metrics` | `VARCHAR` | JSON with stage I/O, trace counters, worker intervals or setup costs. Stage values repeat across samples. For [disk spilling](spill.md), `io` covers one timed call, `process_peak_rss_kib` covers its stage and `total_bytes_spilled` comes from a separate diagnostic. For `arch_tpch`, CPU time and warm-up time are suite totals here. See the [placement field guide](architecture.md). Original timing fields are in seconds and trace clock counters in nanoseconds. |
+| `extra_parameters` | `VARCHAR` | JSON with study-specific settings, CPU masks, table sizes, build or layout information. For `default_comparison`, `storage` describes the medium used for input and temporary files. For `spill`, includes `database_medium`, `temp_medium`, `memory_policy` and `profile_stage_id`. |
+| `extra_metrics` | `VARCHAR` | JSON with stage I/O, trace counters, worker intervals or setup costs. Stage values repeat across samples. For the [64-vCPU comparison](default_comparison.md), `generation_seconds` applies to the whole input build and `cost_per_1000_usd` gives the historical on-demand and Spot compute estimates per host and query. For [disk spilling](spill.md), `io` covers one timed call, `process_peak_rss_kib` covers its stage and `total_bytes_spilled` comes from a separate diagnostic. For `arch_tpch`, CPU time and warm-up time are suite totals here. See the [placement field guide](architecture.md). Original timing fields are in seconds and trace clock counters in nanoseconds. |
 
 ## Reproduction and stage context
 

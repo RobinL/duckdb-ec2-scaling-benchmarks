@@ -27,6 +27,21 @@ The runner checks the snapshot against its SHA-256 manifest, reads the selected 
 
 The first warm-up supplies a consistency check for later results, with tolerance for floating point. A mismatch stops the run. Tied results in a different order can also trigger this check. Treat output from a failed run as incomplete.
 
+## Matched 64-vCPU comparison
+
+The [matched comparison](../docs/default_comparison.md) used DuckDB 2.0.1 on one host of each type. The `--default-comparison` option replays both recorded timing passes and collects separate profiles. After [preparing the TPC-H extension](../generators/README.md), try a small run first.
+
+```sh
+python generators/tpch.py --scale 0.01 --threads 2 --output local/matched-tpch.duckdb
+python benchmarks/run.py tpch local/matched-tpch.duckdb --default-comparison --threads 2 --output local/matched-tpch
+python generators/synthetic.py --rows 120000 --threads 2 --output local/matched-sales.duckdb
+python benchmarks/run.py synthetic local/matched-sales.duckdb --default-comparison --threads 2 --memory-limit 2GB --output local/matched-sales
+```
+
+To use the original sizes, set `--scale 100`, `--rows 1600000000` and `--threads 64` for both generation and timing, keeping string pairs enabled. Remove the `2GB` override so the synthetic runner uses the recorded 200 GB limit and thread pinning. TPC-H uses the host defaults. The two full databases together occupied about 102 GB per host before temporary files. Use fresh output paths and a machine with enough RAM and disk space.
+
+The local runner uses the saved SQL and timing order. It checks consistency against each query's first warm-up. The EC2 workers generated separate reference answers and recorded hardware telemetry. Local tests use your machine's CPU layout, storage and caches.
+
 ## Disk spilling experiments
 
 The [spill runner](spill.py) follows the [disk spilling study](../docs/spill.md). It uses DuckDB 2.0.1 and the same SQL as the archived runs. Try a small input first on Linux or macOS.

@@ -1,5 +1,6 @@
 """Check the downloaded data and run every example using local files only."""
 
+import csv
 import hashlib
 import json
 import re
@@ -13,6 +14,83 @@ ROOT = Path(__file__).resolve().parent
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def verify_comparison(db):
+    """Compare the Parquet measurements with the three saved campaign summaries."""
+    root = ROOT / "data/default_comparison"
+
+    def index(name, keys, size):
+        with (root / name).open() as source:
+            rows = list(csv.DictReader(source))
+        lookup = {tuple(r[k] for k in keys): r for r in rows}
+        require(len(rows) == len(lookup) == size, f"Unexpected rows in {name}")
+        return lookup
+
+    timings = index("timings.csv", ["instance", "suite", "query"], 111)
+    builds = index("generation.csv", ["instance"], 3)
+    comparisons = index("comparison.csv", ["suite", "query"], 37)
+    rows = db.execute("""
+        SELECT instance_type, workload, query_id, profile_id, database_bytes,
+               json_extract_string(extra_metrics, '$.generation_seconds')::DOUBLE,
+               json_extract(extra_metrics, '$.cost_per_1000_usd'),
+               list(wall_time_ms ORDER BY pass_number, sample_number),
+               median(wall_time_ms), count(DISTINCT stage_id),
+               count(DISTINCT (pass_number, sample_number)),
+               countif(included_in_analysis AND validation_status='passed'
+                   AND threads=64 AND vcpus=64 AND profile_scope='separate_execution'
+                   AND json_extract_string(explain_analyze_json,
+                       '$.system.total_bytes_spilled')::BIGINT=0)
+        FROM observations WHERE experiment = 'default_comparison'
+        GROUP BY ALL
+    """).fetchall()
+    require(len({r[3] for r in rows}) == 111, "Unexpected comparison profiles")
+    for (
+        host,
+        suite,
+        query,
+        _,
+        size,
+        seconds,
+        costs,
+        samples,
+        ms,
+        stages,
+        calls,
+        passed,
+    ) in rows:
+        key = str(int(query[6:])) if suite == "tpch" else query
+        short = host.split(".")[0]
+        timing = timings.pop((host, suite, key))
+        comparison = comparisons[suite, key]
+        build = builds[host,]
+        require(
+            stages == 2 and calls == passed == len(samples) == 4,
+            f"Incomplete {host} {query}",
+        )
+        require(
+            int(build[suite + "_bytes"]) == size
+            and float(build[suite + "_seconds"]) == seconds,
+            f"Build mismatch for {host} {suite}",
+        )
+        require(
+            all(
+                abs(ms_i - float(timing[f"sample_{i}_ms"])) < 1e-8
+                for i, ms_i in enumerate(samples, 1)
+            ),
+            f"Timing mismatch for {host} {query}",
+        )
+        require(
+            abs(ms - float(comparison[short + "_median_ms"])) < 0.000051,
+            f"Median mismatch for {host} {query}",
+        )
+        for scenario in ("spot", "on_demand"):
+            require(
+                json.loads(costs)[scenario]
+                == float(comparison[f"{scenario}_{short}_usd_per_1000"]),
+                f"Cost mismatch for {host} {query}",
+            )
+    require(not timings, "Unmatched timing summaries")
 
 
 def main():
@@ -32,9 +110,10 @@ def main():
             FROM observations
         """).fetchone()
         require(
-            stats == (55386, 55386, 23889, 53936, 53042, 3604, 24),
+            stats == (55830, 55830, 24111, 54380, 53486, 3715, 24),
             f"Unexpected counts {stats}",
         )
+        verify_comparison(db)
         db.execute("""
             CREATE TEMP VIEW spill AS
             SELECT run_id, query_id, input_rows, threads, memory_limit, mode, profile_id,
