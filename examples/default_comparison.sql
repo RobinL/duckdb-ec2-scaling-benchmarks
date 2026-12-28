@@ -24,7 +24,8 @@ GROUP BY ALL ORDER BY workload, sum_medians_s;
 CREATE OR REPLACE TEMP VIEW matched_winners AS
 SELECT workload, query_id,
        round(max(median_ms) FILTER (instance_type = 'm8a.16xlarge'), 2) AS amd_ms,
-       round(max(median_ms) FILTER (instance_type = 'm8gd.16xlarge'), 2) AS graviton_ms,
+       round(max(median_ms) FILTER (instance_type = 'm8gd.16xlarge'), 2) AS graviton4_ms,
+       round(max(median_ms) FILTER (instance_type = 'm9gd.16xlarge'), 2) AS graviton5_ms,
        round(max(median_ms) FILTER (instance_type = 'm8id.16xlarge'), 2) AS intel_ms,
        arg_min(instance_type, median_ms) AS fastest,
        arg_min(instance_type, on_demand_usd) AS lowest_on_demand,

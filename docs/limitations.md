@@ -10,7 +10,7 @@
 
 ## Matched 64-vCPU comparison
 
-The [three general-purpose hosts](default_comparison.md) differ in physical cores, storage and processor architecture. The TPC-H and synthetic workloads use different settings. Compare like queries across hosts and count each diagnostic once. Costs use the historical compute scenarios in the accompanying CSV and exclude storage charges.
+The [four general-purpose hosts](default_comparison.md) differ in physical cores, storage and processor architecture. The TPC-H and synthetic workloads use different settings. Compare like queries across hosts and count each diagnostic once. Costs use the historical compute scenarios in the accompanying CSV and exclude storage charges.
 
 ## Disk spilling
 

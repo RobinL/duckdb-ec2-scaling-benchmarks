@@ -6,7 +6,7 @@ authors:
   - family-names: Linacre
     given-names: Robin
 url: "https://github.com/RobinL/duckdb-ec2-scaling-benchmarks"
-version: "1.3.0"
+version: "1.4.0"
 abstract: "Individual measurements, execution plans and resource observations for DuckDB workloads on Amazon EC2 in December 2026."
 keywords:
   - DuckDB

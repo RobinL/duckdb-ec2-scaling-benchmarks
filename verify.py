@@ -27,8 +27,8 @@ def verify_comparison(db):
         require(len(rows) == len(lookup) == size, f"Unexpected rows in {name}")
         return lookup
 
-    timings = index("timings.csv", ["instance", "suite", "query"], 111)
-    builds = index("generation.csv", ["instance"], 3)
+    timings = index("timings.csv", ["instance", "suite", "query"], 148)
+    builds = index("generation.csv", ["instance"], 4)
     comparisons = index("comparison.csv", ["suite", "query"], 37)
     rows = db.execute("""
         SELECT instance_type, workload, query_id, profile_id, database_bytes,
@@ -44,7 +44,7 @@ def verify_comparison(db):
         FROM observations WHERE experiment = 'default_comparison'
         GROUP BY ALL
     """).fetchall()
-    require(len({r[3] for r in rows}) == 111, "Unexpected comparison profiles")
+    require(len({r[3] for r in rows}) == 148, "Unexpected comparison profiles")
     for (
         host,
         suite,
@@ -110,7 +110,7 @@ def main():
             FROM observations
         """).fetchone()
         require(
-            stats == (58492, 58492, 24554, 57042, 56148, 3886, 24),
+            stats == (58640, 58640, 24628, 57190, 56296, 3923, 24),
             f"Unexpected counts {stats}",
         )
         verify_comparison(db)

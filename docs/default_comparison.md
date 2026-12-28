@@ -1,16 +1,17 @@
-# Comparing three 64-vCPU EC2 instances
+# Comparing four 64-vCPU EC2 instances
 
-The AMD `m8a.16xlarge` had the lowest median time on **35 of 37 queries**. The Intel `m8id.16xlarge` was fastest on TPC-H Q2 and the Graviton4 `m8gd.16xlarge` on the synthetic date filter. Each median uses four warm calls on one host. [Run the comparisons in DuckDB](../examples/default_comparison.sql).
+The AMD `m8a.16xlarge` had the lowest median time on **27 of 37 queries**. Graviton5 (`m9gd.16xlarge`) was fastest on the other 10. Each median uses four warm calls on one host. [Run the comparisons in DuckDB](../examples/default_comparison.sql).
 
 | Instance | Physical cores visible to Linux | Database and temporary storage | 22 SF100 queries | 15 synthetic queries |
 |---|---:|---|---:|---:|
 | AMD `m8a.16xlarge` | 64 | Root EBS volume | 3.294 s | 21.465 s |
 | Graviton4 `m8gd.16xlarge` | 64 | Two local NVMe drives in RAID 0 | 4.347 s | 27.438 s |
+| Graviton5 `m9gd.16xlarge` | 64 | One local NVMe drive | 3.618 s | 22.484 s |
 | Intel `m8id.16xlarge` | 32 | One local NVMe drive | 5.262 s | 39.670 s |
 
 Each time is the **sum of the individual query medians**. The worker warmed each query before measuring it. These totals therefore differ in meaning from the earlier `arch_tpch` timings of complete rounds. The experiments also used different hardware, DuckDB builds and placement policies.
 
-All three machines exposed 64 logical CPUs and one NUMA node. The Intel instance exposed two hardware threads per core. The other two exposed one. Storage, CPU models, memory and machine-level effects can all influence these results. The comparison measures whole instance configurations and cannot isolate a processor or hyperthreading effect. All 111 diagnostic profiles reported zero bytes spilled. Reading a database can still involve storage I/O.
+All four machines exposed 64 logical CPUs. Graviton5 exposed two NUMA nodes and the others one each. The Intel instance exposed two hardware threads per core. The other three exposed one. Storage, CPU models, memory and machine-level effects can all influence these results. The comparison measures whole instance configurations and cannot isolate a processor or hyperthreading effect. All 148 diagnostic profiles reported zero bytes spilled. Reading a database can still involve storage I/O.
 
 ## How to use the measurements
 
@@ -26,9 +27,16 @@ Select `experiment = 'default_comparison'`. The `workload` column distinguishes 
 
 ## Historical cost comparison
 
-The saved estimates put AMD lowest for on-demand compute on 36 queries and Graviton4 lowest for Spot compute on 36. The exceptions were the date filter for on-demand and grouping by account for Spot. These rankings depend on the prices used in the original comparison.
+The table uses Linux compute prices in Frankfurt on 28 December 2026. Spot rates are the mean across three availability zones at 08:41 UTC. The same snapshot applies to all four machines, replacing the earlier three-host cost estimates. Prices per 1,000 suites use the sum of 37 query medians before rounding.
 
-`extra_metrics.cost_per_1000_usd` holds the reported `on_demand` and `spot` estimates for 1,000 back-to-back calls at the query median. Each repeats on all four observations. Use one value per host and query. These estimates exclude storage, startup, generation and idle time. They are historical scenarios. The launch cost column `hourly_cost_usd` remains null because this campaign has no recorded all-in hourly launch estimate.
+| Instance | On-Demand/hour | Spot/hour | On-Demand per 1,000 suites | Spot per 1,000 suites |
+|---|---:|---:|---:|---:|
+| m8a.16xlarge | $4.6656 | $1.936833 | $32.09 | $13.32 |
+| m8gd.16xlarge | $4.4416 | $1.314233 | $39.22 | $11.60 |
+| m9gd.16xlarge | $4.8416 | $1.435433 | $35.11 | $10.41 |
+| m8id.16xlarge | $5.02656 | $1.962900 | $62.74 | $24.50 |
+
+`extra_metrics.cost_per_1000_usd` holds the reported `on_demand` and `spot` estimates for 1,000 back-to-back calls at the query median. Each repeats on all four observations. Use one value per host and query. These estimates exclude storage, startup, generation and idle time. They are historical scenarios. The separate launch estimate `hourly_cost_usd` is available only for the Graviton5 run and includes root storage.
 
 The original [timings](../data/default_comparison/timings.csv), [build statistics](../data/default_comparison/generation.csv) and [comparison with costs](../data/default_comparison/comparison.csv) summarise the same measurements. The CSVs use numeric TPC-H query IDs, so `2` corresponds to `tpch_q02` in Parquet.
 
